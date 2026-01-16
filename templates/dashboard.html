@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <h2 style="color: #667eea; margin-bottom: 20px;">Dashboard</h2>
+
+    <div style="background: #f7fafc; padding: 20px; border-radius: 5px; margin-bottom: 30px;">
+        <p><strong>Logged in as:</strong> {{ user_email }}</p>
+    </div>
+
+    <h3 style="color: #667eea; margin-bottom: 15px;">Start Analysis</h3>
+    <p style="margin-bottom: 20px; color: #555;">
+        Analyze your emails to discover your entertainment spending patterns.
+    </p>
+
+    <form id="analysisForm">
+        <div style="margin-bottom: 20px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">
+                Number of emails to analyze:
+            </label>
+            <input type="number" name="max_emails" value="200" min="50" max="1000"
+                   style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+            <small style="color: #777;">Recommended: 200-500 for good results</small>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">
+                Days to look back:
+            </label>
+            <input type="number" name="days_back" value="365" min="30" max="730"
+                   style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+            <small style="color: #777;">Recommended: 365 days (1 year)</small>
+        </div>
+
+        <button type="submit" class="btn">Start Analysis</button>
+    </form>
+
+    <div id="loading" class="loading">
+        <div class="spinner"></div>
+        <p><strong>Analyzing your emails...</strong></p>
+        <p style="color: #777;">This may take a few minutes depending on the number of emails.</p>
+    </div>
+
+    <div id="result" style="display: none; margin-top: 30px;"></div>
+</div>
+
+<div class="card" style="background: #fffaf0; border-left: 4px solid #ed8936;">
+    <h3 style="color: #ed8936; margin-bottom: 15px;">Note:</h3>
+    <ul style="color: #555; padding-left: 20px;">
+        <li>The analysis uses AI to detect entertainment-related emails</li>
+        <li>More emails = better accuracy, but longer processing time</li>
+        <li>You can view and export the report after analysis</li>
+        <li>The report will be sent to your email address</li>
+    </ul>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('analysisForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const formData = new FormData(e.target);
+    const loading = document.getElementById('loading');
+    const result = document.getElementById('result');
+
+    // Show loading
+    loading.style.display = 'block';
+    result.style.display = 'none';
+    e.target.style.display = 'none';
+
+    try {
+        const response = await fetch('/analyze', {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await response.json();
+
+        loading.style.display = 'none';
+
+        if (data.success) {
+            result.innerHTML = `
+                <div class="alert alert-success">
+                    <strong>Analysis Complete!</strong><br>
+                    Analyzed ${data.total_emails} emails and found ${data.entertainment_emails} entertainment-related emails.
+                </div>
+                <a href="/report" class="btn">View Report</a>
+            `;
+            result.style.display = 'block';
+        } else {
+            result.innerHTML = `
+                <div class="alert alert-error">
+                    <strong>Error:</strong> ${data.error || 'Analysis failed'}
+                </div>
+            `;
+            result.style.display = 'block';
+            e.target.style.display = 'block';
+        }
+    } catch (error) {
+        loading.style.display = 'none';
+        result.innerHTML = `
+            <div class="alert alert-error">
+                <strong>Error:</strong> ${error.message}
+            </div>
+        `;
+        result.style.display = 'block';
+        e.target.style.display = 'block';
+    }
+});
+</script>
+{% endblock %}
